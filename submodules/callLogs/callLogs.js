@@ -139,8 +139,9 @@ define(function(require) {
 				dataTemplate = {
 					timezone: 'GMT' + moment().tz(tz).format('Z'),
 					type: type || 'today',
-					fromDate: fromDate,
-					toDate: toDate,
+					// Gregorian timestamps, so the template renders the days in the current timezone
+					fromDate: monster.util.dateToBeginningOfGregorianDay(fromDate, tz),
+					toDate: monster.util.dateToEndOfGregorianDay(toDate, tz),
 					showFilteredDates: ['thisMonth', 'thisWeek'].indexOf(type) >= 0,
 					showReport: monster.config.whitelabel.callReportEmail ? true : false
 				};
