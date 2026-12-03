@@ -126,12 +126,11 @@ define(function(require) {
 		callLogsRenderContent: function(parent, fromDate, toDate, type, callback) {
 			var self = this,
 				template,
-				defaultDateRange = 1,
 				container = parent || $('.right-content'),
 				maxDateRange = 31;
 
 			if (!toDate && !fromDate) {
-				var dates = monster.util.getDefaultRangeDates(defaultDateRange);
+				var dates = self.callLogsGetFixedDatesFromType('today');
 				fromDate = dates.from;
 				toDate = dates.to;
 			}
@@ -140,8 +139,9 @@ define(function(require) {
 				dataTemplate = {
 					timezone: 'GMT' + moment().tz(tz).format('Z'),
 					type: type || 'today',
-					fromDate: fromDate,
-					toDate: toDate,
+					// Gregorian timestamps, so the template renders the days in the current timezone
+					fromDate: monster.util.dateToBeginningOfGregorianDay(fromDate, tz),
+					toDate: monster.util.dateToEndOfGregorianDay(toDate, tz),
 					showFilteredDates: ['thisMonth', 'thisWeek'].indexOf(type) >= 0,
 					showReport: monster.config.whitelabel.callReportEmail ? true : false
 				};
@@ -243,8 +243,9 @@ define(function(require) {
 			});
 
 			template.find('.download-csv').on('click', function(e) {
-				var fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate),
-					toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate),
+				var timezone = monster.util.getCurrentTimeZone(),
+					fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate, timezone),
+					toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate, timezone),
 					url = self.apiUrl + 'accounts/' + self.accountId + '/cdrs?created_from=' + fromDateTimestamp + '&created_to=' + toDateTimestamp + '&paginate=false&accept=text/csv&auth_token=' + self.getAuthToken();
 
 				window.open(url, '_blank');
@@ -399,33 +400,39 @@ define(function(require) {
 			}, self.i18n.active().callLogs.copyCallDiagInfo);
 		},
 
-		// Function built to return JS Dates for the fixed ranges.
+		/**
+		 * Returns JS Dates for the fixed ranges, based on the current day in the user's timezone
+		 * (falling back to the account's). The dates carry the calendar day of that timezone in
+		 * their local fields, which is what the datepickers and the whole-day helpers
+		 * (`dateToBeginningOfGregorianDay` / `dateToEndOfGregorianDay`) expect.
+		 */
 		callLogsGetFixedDatesFromType: function(type) {
 			var self = this,
-				from = new Date(),
-				to = new Date();
+				today = moment.tz(monster.util.getCurrentTimeZone()),
+				from = today.clone();
 
 			if (type === 'thisWeek') {
-				// First we need to know how many days separate today and monday.
-				// Since Sunday is 0 and Monday is 1, we do this little substraction to get the result.
-				var day = from.getDay(),
-					countDaysFromMonday = (day || 7) - 1;
-
-				from.setDate(from.getDate() - countDaysFromMonday);
+				// Week starts on Monday (ISO weekday: Monday is 1, Sunday is 7).
+				from.subtract(today.isoWeekday() - 1, 'days');
 			} else if (type === 'thisMonth') {
-				from.setDate(1);
+				from.date(1);
 			}
 
+			var toLocalDate = function(date) {
+				return new Date(date.year(), date.month(), date.date());
+			};
+
 			return {
-				from: from,
-				to: to
+				from: toLocalDate(from),
+				to: toLocalDate(today)
 			};
 		},
 
 		callLogsGetCdrs: function(fromDate, toDate, callback, pageStartKey) {
 			var self = this,
-				fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate),
-				toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate),
+				timezone = monster.util.getCurrentTimeZone(),
+				fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate, timezone),
+				toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate, timezone),
 				filters = {
 					'created_from': fromDateTimestamp,
 					'created_to': toDateTimestamp,
