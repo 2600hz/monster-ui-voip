@@ -126,12 +126,11 @@ define(function(require) {
 		callLogsRenderContent: function(parent, fromDate, toDate, type, callback) {
 			var self = this,
 				template,
-				defaultDateRange = 1,
 				container = parent || $('.right-content'),
 				maxDateRange = 31;
 
 			if (!toDate && !fromDate) {
-				var dates = monster.util.getDefaultRangeDates(defaultDateRange);
+				var dates = self.callLogsGetFixedDatesFromType('today');
 				fromDate = dates.from;
 				toDate = dates.to;
 			}
@@ -400,26 +399,31 @@ define(function(require) {
 			}, self.i18n.active().callLogs.copyCallDiagInfo);
 		},
 
-		// Function built to return JS Dates for the fixed ranges.
+		/**
+		 * Returns JS Dates for the fixed ranges, based on the current day in the user's timezone
+		 * (falling back to the account's). The dates carry the calendar day of that timezone in
+		 * their local fields, which is what the datepickers and the whole-day helpers
+		 * (`dateToBeginningOfGregorianDay` / `dateToEndOfGregorianDay`) expect.
+		 */
 		callLogsGetFixedDatesFromType: function(type) {
 			var self = this,
-				from = new Date(),
-				to = new Date();
+				today = moment.tz(monster.util.getCurrentTimeZone()),
+				from = today.clone();
 
 			if (type === 'thisWeek') {
-				// First we need to know how many days separate today and monday.
-				// Since Sunday is 0 and Monday is 1, we do this little substraction to get the result.
-				var day = from.getDay(),
-					countDaysFromMonday = (day || 7) - 1;
-
-				from.setDate(from.getDate() - countDaysFromMonday);
+				// Week starts on Monday (ISO weekday: Monday is 1, Sunday is 7).
+				from.subtract(today.isoWeekday() - 1, 'days');
 			} else if (type === 'thisMonth') {
-				from.setDate(1);
+				from.date(1);
 			}
 
+			var toLocalDate = function(date) {
+				return new Date(date.year(), date.month(), date.date());
+			};
+
 			return {
-				from: from,
-				to: to
+				from: toLocalDate(from),
+				to: toLocalDate(today)
 			};
 		},
 
