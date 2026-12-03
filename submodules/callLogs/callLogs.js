@@ -243,8 +243,9 @@ define(function(require) {
 			});
 
 			template.find('.download-csv').on('click', function(e) {
-				var fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate),
-					toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate),
+				var timezone = monster.util.getCurrentTimeZone(),
+					fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate, timezone),
+					toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate, timezone),
 					url = self.apiUrl + 'accounts/' + self.accountId + '/cdrs?created_from=' + fromDateTimestamp + '&created_to=' + toDateTimestamp + '&paginate=false&accept=text/csv&auth_token=' + self.getAuthToken();
 
 				window.open(url, '_blank');
@@ -424,8 +425,9 @@ define(function(require) {
 
 		callLogsGetCdrs: function(fromDate, toDate, callback, pageStartKey) {
 			var self = this,
-				fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate),
-				toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate),
+				timezone = monster.util.getCurrentTimeZone(),
+				fromDateTimestamp = monster.util.dateToBeginningOfGregorianDay(fromDate, timezone),
+				toDateTimestamp = monster.util.dateToEndOfGregorianDay(toDate, timezone),
 				filters = {
 					'created_from': fromDateTimestamp,
 					'created_to': toDateTimestamp,
