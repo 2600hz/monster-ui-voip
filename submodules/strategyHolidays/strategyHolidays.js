@@ -808,8 +808,16 @@ define(function(require) {
 				holidaysData = [];
 
 			_.forEach(_.get(strategyData.temporalRules, 'holidays', {}), function(val, key) {
-				var endDate = val.hasOwnProperty('viewData')
-						? _.get(val, 'viewData.end_date')
+				var getTemporalRulesSets = function getTemporalRulesSets(data) {
+						var lastRuleKey = _.chain(data)
+							.get('temporal_rules', [])
+							.last()
+							.value();
+
+						return _.get(self.appFlags.allTemporalRulesFromSets[lastRuleKey], 'end_date');
+					},
+					endDate = val.hasOwnProperty('viewData')
+						? _.get(val, 'viewData.end_date') || getTemporalRulesSets(val)
 						: _.get(val, 'end_date'),
 					startTime = _.get(val, 'time_window_start');
 
@@ -1157,7 +1165,8 @@ define(function(require) {
 							days: days,
 							interval: 1,
 							month: month,
-							start_date: data.start_date
+							start_date: data.start_date,
+							end_date: data.end_date
 						};
 
 					if (data.exclude) {

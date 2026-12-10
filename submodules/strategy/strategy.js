@@ -9,6 +9,10 @@ define(function(require) {
 		requests: {
 		},
 
+		appFlags: {
+			allTemporalRulesFromSets: {}
+		},
+
 		subscribe: {
 			'voip.strategy.addOfficeHours': 'strategyAddOfficeHoursPopup',
 			'voip.strategy.render': 'strategyRender',
@@ -1836,6 +1840,7 @@ define(function(require) {
 							if (data.hasOwnProperty('message') && data.message === 'bad identifier') {
 								data = {};
 							}
+							self.appFlags.allTemporalRulesFromSets[data.id] = data;
 							callback && callback(null, data);
 						});
 					};
