@@ -809,12 +809,12 @@ define(function(require) {
 
 			_.forEach(_.get(strategyData.temporalRules, 'holidays', {}), function(val, key) {
 				var getTemporalRulesSets = function getTemporalRulesSets(data) {
-						var endDate;
+						var lastRuleKey = _.chain(data)
+							.get('temporal_rules', [])
+							.last()
+							.value();
 
-						_.forEach(_.get(data, 'temporal_rules'), function(key) {
-							endDate = _.get(self.appFlags.allTemporalRulesFromSets[key], 'end_date');
-						});
-						return endDate;
+						return _.get(self.appFlags.allTemporalRulesFromSets[lastRuleKey], 'end_date');
 					},
 					endDate = val.hasOwnProperty('viewData')
 						? _.get(val, 'viewData.end_date') || getTemporalRulesSets(val)
